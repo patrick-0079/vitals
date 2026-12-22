@@ -111,7 +111,7 @@ dll.cs_free_string(ptr)
 
 - **存储 SMART 不需要管理员权限**：`IOCTL_STORAGE_QUERY_PROPERTY` 是 `FILE_ANY_ACCESS`，非提权句柄（`FILE_READ_ATTRIBUTES`）即可读全部 NVMe SMART 字段。**磁盘活动率同样不需要管理员**（见下）。
 - **CPU 温度需要管理员权限**：PawnIO 驱动设备（`\\?\GLOBALROOT\Device\PawnIO`）只对管理员开放，非提权时 `Info.sources.pawnio_access_denied = true`，CLI 面板会打一行提示。右键“以管理员身份运行”即可解锁温度/CCD/整包功耗。
-- PawnIO 是正规签名驱动（namazso，HVCI 兼容，不在微软黑名单），本机已装 v2.1.0。模块 `drivers/pawnio/AMDFamily17.bin` 为 LHM 官方签发字节码（MPL-2.0，见 COPYING）。
+- PawnIO 是正规签名驱动（namazso，HVCI 兼容，不在微软黑名单），本机已装 v2.1.0。模块 `drivers/pawnio/AMDFamily17.bin` 为 LHM 官方签发字节码（见[许可说明](#许可证)）。
 - 与 LHM/FanControl 共享 `Global\Access_PCI` 全局互斥锁，可同时运行互不踩踏。
 - RAPL 能量单位：`MSR_PWR_UNIT(0xC0010299)[12:8] = ESU`，**单位是 1/2^ESU 焦耳**（不是微焦——LHM 源码此处注释有误导，其代码本身按焦耳算才是对的），故 `W = Δcounts × 2^-ESU ÷ Δt`。本机 ESU=16。
 - **SMU PM 表**（电压/分项功率）：走 `RyzenSMU.bin` 的 `ioctl_resolve_pm_table` / `ioctl_read_pm_table`，同样是**提权**能力。本机固件 PM 表版本 `0x00620105` 连 LHM master 与 `ryzen_smu` 都未收录，我们按“只收编能与独立真值对拍上的字段”实测逆向出一个 Zen5 子集（详见 `PORTING.md`）。
@@ -257,7 +257,7 @@ web/                  # 网页展示层（Python FastAPI + ctypes 调 cs_core.dl
   requirements.txt    #   fastapi + uvicorn[standard]
   static/             #   index.html + app.js + style.css（无构建步骤、无 npm）
 docs/web-dashboard.png # 提权实测的整页面板截图（README 用图）
-drivers/pawnio/       # 签名字节码模块 + MPL-2.0 COPYING
+drivers/pawnio/       # 签名字节码模块及随附的 COPYING
 scripts/elev-verify.ps1  # 一次 UAC 提权验证（CPU 温度/功耗 + SMU + SuperIO + 存储 SMART）
 scripts/elev-smu.ps1     # 只跑 SMU 探针（逆向 PM 表时用）
 scripts/elev-superio.ps1 # 只跑 SuperIO 探针（bank 全转储，逆向主板寄存器时用）
@@ -306,3 +306,9 @@ scripts/elev-web.ps1     # 提权端到端验证 Web 壳（起服务 + 自检 + 
 - **前端不做平滑/插值**，直接渲染 DLL 快照：核心 500 ms 一帧，因此把推送周期调到 4 Hz 只会读到重复帧（相邻帧 `ts_ms` 相同）——不是卡顿也不是 bug；想要更高时间分辨率得改核心的采样周期。
 - **权限只影响数据源数量**：非提权 5 项可用（NVML、NVMe SMART、磁盘活动率、CPU 占用/频率、内存、三块盘），提权 8 项（再加 PawnIO 温度/功耗、SMU PM 表、SuperIO、DDR5 SPD、每核 MSR）。两种权限下 `web/smoke_test.py` 都应 12/12 —— 它断言的是**结构与通道**（WebSocket 握手、指令往返、契约字段齐全），不是"数据够不够多"，所以提着权跑不会掩盖非提权路径的回归。
 - 本机 **`python` / `pip` 不在 PATH**（Anaconda 在 `C:\Users\patri\anaconda3\`）：`web/run.ps1` 会自动找到解释器，手动执行要写全路径；旧代码页的控制台里 `smoke_test.py` 的中文输出可能显示为乱码，`chcp 65001` 可解。
+
+## 许可证
+
+本项目的原创代码采用 [MITNC-1.0](LICENSE)。[PawnIO 模块](drivers/pawnio/)、从 LibreHardwareMonitor 移植的代码及其他第三方组件沿用各自的上游许可。
+
+[LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor/blob/master/LICENSE) 采用 MPL-2.0。[drivers/pawnio/COPYING](drivers/pawnio/COPYING) 收录的是 LGPL-2.1 文本。

@@ -2,6 +2,7 @@
 name = "cs-cli"
 version.workspace = true
 edition.workspace = true
+license-file.workspace = true
 
 [dependencies]
 cs-core = { path = "../core" }
